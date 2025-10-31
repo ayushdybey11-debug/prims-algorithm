@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prim's Algorithm Visualizer</title>
+  <style>
+    body {
+      background: #1e1e1e;
+      color: white;
+      font-family: "Segoe UI", sans-serif;
+      text-align: center;
+    }
+    h1 {
+      margin-top: 20px;
+      color: #00b894;
+      text-shadow: 0 0 10px #00b894;
+    }
+    canvas {
+      background: #2d3436;
+      border: 2px solid #00b894;
+      border-radius: 10px;
+      margin: 20px auto;
+      display: block;
+      cursor: crosshair;
+    }
+    button {
+      background: #00b894;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 6px;
+      color: white;
+      margin: 5px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    button:hover {
+      background: #019870;
+    }
+    footer {
+      margin-top: 10px;
+      font-size: 14px;
+      color: #aaa;
+    }
+  </style>
+</head>
+<body>
+  <h1>Prim's Algorithm Visualizer</h1>
+  <canvas id="canvas" width="900" height="550"></canvas>
+  <div>
+    <button onclick="addNode()">Add Node</button>
+    <button onclick="addEdge()">Add Edge</button>
+    <button onclick="runPrim()">Run Prim's Algorithm</button>
+    <button onclick="reset()">Reset</button>
+  </div>
+  <footer>Created for DSA Project • Prim's Minimum Spanning Tree</footer>
+
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    const nodes = [];
+    const edges = [];
+    let addingEdge = false;
+    let firstNode = null;
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      // Draw edges
+      edges.forEach(e => {
+        ctx.beginPath();
+        ctx.moveTo(e.a.x, e.a.y);
+        ctx.lineTo(e.b.x, e.b.y);
+        ctx.strokeStyle = e.color || "#888";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        const midX = (e.a.x + e.b.x) / 2;
+        const midY = (e.a.y + e.b.y) / 2;
+        ctx.fillStyle = "#fff";
+        ctx.fillText(e.w, midX + 5, midY - 5);
+      });
+      // Draw nodes
+      nodes.forEach(n => {
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, 18, 0, Math.PI * 2);
+        ctx.fillStyle = n.color || "#00cec9";
+        ctx.fill();
+        ctx.strokeStyle = "#00b894";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = "#000";
+        ctx.font = "14px sans-serif";
+        ctx.fillText(n.id, n.x - 5, n.y + 5);
+      });
+    }
+
+    canvas.addEventListener("click", e => {
+      const x = e.offsetX, y = e.offsetY;
+      if (addingEdge) {
+        const clicked = nodes.find(n => Math.hypot(n.x - x, n.y - y) < 20);
+        if (clicked) {
+          if (!firstNode) {
+            firstNode = clicked;
+            firstNode.color = "#fdcb6e";
+            draw();
+          } else {
+            const weight = parseInt(prompt("Enter edge weight:"), 10);
+            if (!isNaN(weight)) {
+              edges.push({ a: firstNode, b: clicked, w: weight });
+            }
+            firstNode.color = "#00cec9";
+            firstNode = null;
+            addingEdge = false;
+            draw();
+          }
+        }
+      }
+    });
+
+    function addNode() {
+      const id = nodes.length;
+      nodes.push({
+        id,
+        x: 100 + Math.random() * 700,
+        y: 100 + Math.random() * 350,
+        color: "#00cec9"
+      });
+      draw();
+    }
+
+    function addEdge() {
+      if (nodes.length < 2) return alert("Add at least 2 nodes first!");
+      addingEdge = true;
+      alert("Click two nodes to connect them with a weighted edge.");
+    }
+
+    function reset() {
+      nodes.length = 0;
+      edges.length = 0;
+      firstNode = null;
+      addingEdge = false;
+      draw();
+    }
+
+    function runPrim() {
+      if (nodes.length === 0 || edges.length === 0)
+        return alert("Add nodes and edges first!");
+      
+      const visited = new Set();
+      const mstEdges = [];
+      visited.add(nodes[0]);
+      nodes[0].color = "#55efc4";
+      draw();
+
+      const sleep = ms => new Promise(res => setTimeout(res, ms));
+
+      async function animatePrim() {
+        while (visited.size < nodes.length) {
+          let minEdge = null;
+          edges.forEach(e => {
+            if (
+              (visited.has(e.a) && !visited.has(e.b)) ||
+              (visited.has(e.b) && !visited.has(e.a))
+            ) {
+              if (!minEdge || e.w < minEdge.w) minEdge = e;
+            }
+          });
+          if (!minEdge) break;
+          minEdge.color = "#00ff6a";
+          mstEdges.push(minEdge);
+          visited.add(minEdge.a);
+          visited.add(minEdge.b);
+          minEdge.a.color = "#55efc4";
+          minEdge.b.color = "#55efc4";
+          draw();
+          await sleep(800);
+        }
+        const total = mstEdges.reduce((sum, e) => sum + e.w, 0);
+        alert("MST Completed ✅\nTotal Weight = " + total);
+      }
+      animatePrim();
+    }
+
+    draw();
+  </script>
+</body>
+</html>
